@@ -288,7 +288,7 @@ void til::postfix_writer::do_block_node(til::block_node * const node, int lvl) {
   // EMPTY
 }
 
-void til::postfix_writer::do_function_declaration_node(til::function_declaration_node * const node, int lvl) {
+void til::postfix_writer::do_function_definition_node(til::function_definition_node * const node, int lvl) {
   // EMPTY
 }
 

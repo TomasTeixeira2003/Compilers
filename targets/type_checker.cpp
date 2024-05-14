@@ -209,7 +209,7 @@ void til::type_checker::do_function_call_node(til::function_call_node *const nod
   // EMPTY
 }
 
-void til::type_checker::do_function_declaration_node(til::function_declaration_node *const node, int lvl) {
+void til::type_checker::do_function_definition_node(til::function_declaration_node *const node, int lvl) {
   // EMPTY
 }
 

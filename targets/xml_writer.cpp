@@ -219,7 +219,7 @@ void til::xml_writer::do_function_call_node(til::function_call_node * const node
   //EMPTY
 }
 
-void til::xml_writer::do_function_declaration_node(til::function_declaration_node * const node, int lvl) {
+void til::xml_writer::do_function_definition_node(til::function_declaration_node * const node, int lvl) {
   //EMPTY
 }
 
