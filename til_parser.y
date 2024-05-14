@@ -31,6 +31,8 @@
   cdk::sequence_node   *sequence;
   cdk::expression_node *expression; /* expression nodes */
   cdk::lvalue_node     *lvalue;
+  std::vector<std::shared_ptr<cdk::basic_type>> *type_vec;
+  til::block_node       *block;
 };
 
 
@@ -44,12 +46,13 @@
 %token tPROGRAM
 
 
-%type <sequence> declarations priv_declarations instructions expressions args types
-%type <node> declaration program priv_declaration instruction  arg type
-%type <type>  data_type func_return_type func_type void_ptr_type
+%type <sequence> declarations priv_declarations instructions expressions args
+%type <node> declaration program priv_declaration instruction  arg 
+%type <type>  data_type func_return_type func_type void_ptr_type type
 %type <block> decls_and_instrs block
 %type <expression> expression func_definition
 %type <lvalue> lval
+%type <type_vec> types
 
 
 
@@ -96,9 +99,9 @@ declaration: tEXTERNAL type  tIDENTIFIER             { $$ = new  til::variable_d
           | tPUBLIC        tIDENTIFIER  expression     { $$ = new til::variable_declaration_node(LINE, tPUBLIC, nullptr, *$2, $3); }
           | priv_declaration { $$ = $1; }    /*this has to exist because you can only have tPRIVATE inside functions*/
 
-types: types type { $$ = new cdk::sequence_node(LINE, $2, $1); }
-     | type { $$ = $1; }
-     ;
+types : types type    { $$ = $1; $$->push_back($2); }
+      | type              { $$ = new std::vector<std::shared_ptr<cdk::basic_type>>(1, $1); }
+      ;
 
 type: data_type { $$ = $1; }
     | void_ptr_type { $$ = $1; }
@@ -112,7 +115,7 @@ data_type:  tTYPE_INT       { $$ = cdk::primitive_type::create(4, cdk::TYPE_INT)
      ;    /*tVOID indicates the lack of a return value or a generic pointer*/
 
 func_type: '(' func_return_type')'   { $$ = cdk::functional_type::create($2); }
-          | '(' func_return_type '(' types ')' ')' { $$ = cdk::functional_type::create($4, $2); }
+          | '(' func_return_type '(' types ')' ')' { $$ = cdk::functional_type::create(*$4, $2); }
 
 
 
@@ -151,15 +154,15 @@ instruction: expression { $$ = new til::evaluation_node(LINE, $1); }
           | tRETURN { $$ = new til::return_node(LINE, nullptr); }
           | tIF expression instruction { $$ = new til::if_node(LINE, $2, $3); } 
           | tIF expression instruction instruction { $$ = new til::if_else_node(LINE, $2, $3, $4); }
-          | tLOOP expression instruction { $$ = new til::loop_node(LINE, $2, $3); }
+          | tLOOP expression instruction { $$ = new til::while_node(LINE, $2, $3); }
           | block { $$ = $1; }
           ;
 
 
 decls_and_instrs: priv_declarations instructions { $$ = new til::block_node(LINE, $1, $2); }
-                | declarations { $$ = new til::block_node(LINE, $1, new cdk::sequence_node(LINE)) ); }
-                | instructions { $$ = new til::block_node(LINE, new cdk::sequence_node(LINE)), $1); }
-                |               {$$ = new til::block_node(LINE, new cdk::sequence_node(LINE)), new cdk::sequence_node(LINE));}
+                | declarations { $$ = new til::block_node(LINE, $1, new cdk::sequence_node(LINE)); }
+                | instructions { $$ = new til::block_node(LINE, new cdk::sequence_node(LINE), $1); }
+                |               {$$ = new til::block_node(LINE, new cdk::sequence_node(LINE), new cdk::sequence_node(LINE));}
                 ; /*this way i dont have to duplicate code for program and block*/
 
 
@@ -175,8 +178,8 @@ expression : tINTEGER                 { $$ = new cdk::integer_node(LINE, $1); }
      | tDOUBLE                  { $$ = new cdk::double_node(LINE, $1); }
      | tSTRING                   { $$ = new cdk::string_node(LINE, *$1); }
      | tNULL                    { $$ = new til::nullptr_node(LINE); }
-     | '+' '(' expression ')' %prec tUMINUS    { $$ = $3}
-     | '-' '(' expression ')' %prec tUMINUS    { $$ = new cdk::neg_node(LINE, $3); }
+     | '+' '(' expression ')' %prec tUMINUS    { $$ = $3 ;}
+     | '-' '(' expression ')' %prec tUMINUS    { $$ = new cdk::unary_minus_node(LINE, $3); }
      | '~' expression                 { $$ = new cdk::not_node(LINE, $2); }
      | '(' '+'  expression  expression ')'           { $$ = new cdk::add_node(LINE, $3, $4); }
      | '(' '-'  expression  expression ')'         { $$ = new cdk::sub_node(LINE, $3, $4); }
@@ -192,8 +195,7 @@ expression : tINTEGER                 { $$ = new cdk::integer_node(LINE, $1); }
      | tAND expression  expression           { $$ = new cdk::and_node(LINE, $2, $3); }
      | tOR expression  expression            { $$ = new cdk::or_node(LINE, $2, $3); }
      | tREAD                   { $$ = new til::read_node(LINE); }
-     | tINDEX expression tINTEGER          { $$ = new til::index_node(LINE, $2, $3); }
-     | tOBJECTS tINTEGER             { $$ = new til::objects_alloc_node(LINE, $2); }
+     | tOBJECTS expression             { $$ = new til::objects_alloc_node(LINE, $2); }
      | tSIZEOF expression     { $$ = new til::sizeof_node(LINE, $2); }
      | lval                     { $$ = new cdk::rvalue_node(LINE, $1); }
      | tSET expression lval           { $$ = new cdk::assignment_node(LINE, $3, $2); }
@@ -206,9 +208,10 @@ expression : tINTEGER                 { $$ = new cdk::integer_node(LINE, $1); }
      ;
 
 lval: tIDENTIFIER { $$ = new cdk::variable_node(LINE, $1); }
+     | tINDEX expression expression { $$ = new til::index_node(LINE, $2, $3); }
     ;
 
-func_definition : tFUNCTION '(' func_return_type ')' block  { $$ = new til::function_definition_node(LINE, new cdk::sequence_node(LINE), $3, $5); }
+func_definition : tFUNCTION '(' func_return_type ')' block  { $$ = new til::function_definition_node(LINE, $3, new cdk::sequence_node(LINE), $5); }
                 | tFUNCTION '(' func_return_type args')' block   { $$ = new til::function_definition_node(LINE, $3, $4, $6); }
                 ;
 
@@ -216,7 +219,7 @@ args : args ',' arg    { $$ = new cdk::sequence_node(LINE, $3, $1); }
           | arg        { $$ = new cdk::sequence_node(LINE, $1); }
           ;
 
-arg : type tIDENTIFIER    { $$ = new til::declaration_node(LINE, tPRIVATE, $1, *$2, nullptr); delete $2; }
+arg : type tIDENTIFIER    { $$ = new til::variable_declaration_node(LINE, tPRIVATE, $1, *$2, nullptr); delete $2; }
          ;
 
 

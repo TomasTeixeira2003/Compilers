@@ -133,7 +133,7 @@ void til::xml_writer::do_assignment_node(cdk::assignment_node * const node, int 
 
 void til::xml_writer::do_program_node(til::program_node * const node, int lvl) {
   openTag(node, lvl);
-  node->statements()->accept(this, lvl + 4);
+  node->block()->accept(this, lvl + 4);
   closeTag(node, lvl);
 }
 
@@ -149,7 +149,7 @@ void til::xml_writer::do_evaluation_node(til::evaluation_node * const node, int 
 void til::xml_writer::do_print_node(til::print_node * const node, int lvl) {
   ASSERT_SAFE_EXPRESSIONS;
   openTag(node, lvl);
-  node->argument()->accept(this, lvl + 2);
+  node->arguments()->accept(this, lvl + 2);
   closeTag(node, lvl);
 }
 
@@ -158,7 +158,7 @@ void til::xml_writer::do_print_node(til::print_node * const node, int lvl) {
 void til::xml_writer::do_read_node(til::read_node * const node, int lvl) {
   ASSERT_SAFE_EXPRESSIONS;
   openTag(node, lvl);
-  node->argument()->accept(this, lvl + 2);
+  node->accept(this, lvl + 2);
   closeTag(node, lvl);
 }
 
@@ -219,7 +219,7 @@ void til::xml_writer::do_function_call_node(til::function_call_node * const node
   //EMPTY
 }
 
-void til::xml_writer::do_function_definition_node(til::function_declaration_node * const node, int lvl) {
+void til::xml_writer::do_function_definition_node(til::function_definition_node * const node, int lvl) {
   //EMPTY
 }
 
