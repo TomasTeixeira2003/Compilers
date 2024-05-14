@@ -85,8 +85,8 @@ file: declarations program { compiler->ast(new cdk::sequence_node(LINE, $2, $1))
 
 
 
-declarations: declarations declaration {$$ = new cdk::sequence_node(LINE, $2, $1);}
-            | declaration {$$ = new cdk::sequence_node(LINE, $1);}
+declarations: declarations '(' declaration ')' {$$ = new cdk::sequence_node(LINE, $3, $1);}
+            | '(' declaration ')' {$$ = new cdk::sequence_node(LINE, $2);}
             ;
 
 
@@ -112,7 +112,7 @@ data_type:  tTYPE_INT       { $$ = cdk::primitive_type::create(4, cdk::TYPE_INT)
      | tTYPE_STRING    { $$ = cdk::primitive_type::create(4, cdk::TYPE_STRING); }
      | func_type       { $$ = $1; }
      | data_type '!'  { $$ = cdk::reference_type::create(4, $1); }
-     ;    /*tVOID indicates the lack of a return value or a generic pointer*/
+     ;  
 
 func_type: '(' func_return_type')'   { $$ = cdk::functional_type::create($2); }
           | '(' func_return_type '(' types ')' ')' { $$ = cdk::functional_type::create(*$4, $2); }
@@ -124,7 +124,7 @@ void_ptr_type :  void_ptr_type '!'    { $$ = $1; }
               ;
 
 
-priv_declarations: '(' priv_declarations priv_declaration')'  { $$ = new cdk::sequence_node(LINE, $3, $2); }
+priv_declarations:  priv_declarations '(' priv_declaration')'  { $$ = new cdk::sequence_node(LINE, $3, $1); }
                  | '(' priv_declaration ')' { $$ = new cdk::sequence_node(LINE, $2); }
                  ;
 
@@ -135,26 +135,26 @@ priv_declaration: type tIDENTIFIER { $$ = new til::variable_declaration_node(LIN
                ; 
 
 
-program: tPROGRAM decls_and_instrs { $$ = new til::program_node(LINE, $2); }
+program: '(' tPROGRAM decls_and_instrs ')' { $$ = new til::program_node(LINE, $3); }
        ;
 
 
-instructions: instructions instruction { $$ = new cdk::sequence_node(LINE, $2, $1); }
-            | instruction { $$ = new cdk::sequence_node(LINE, $1); }
+instructions: instructions '(' instruction ')'{ $$ = new cdk::sequence_node(LINE, $3, $1); }
+            | '(' instruction ')' { $$ = new cdk::sequence_node(LINE, $2); }
             ;
 
 instruction: expression { $$ = new til::evaluation_node(LINE, $1); }
-          | tPRINT expressions { $$ = new til::print_node(LINE, $2); }
-          | tPRINTLN expressions { $$ = new til::print_node(LINE, $2); }
-          | tSTOP tINTEGER { $$ = new til::stop_node(LINE, $2); }
-          | tSTOP { $$ = new til::stop_node(LINE, 1); }
-          | tNEXT tINTEGER { $$ = new til::next_node(LINE, $2); }
-          | tNEXT { $$ = new til::next_node(LINE, 1); }
-          | tRETURN expression { $$ = new til::return_node(LINE, $2); }
-          | tRETURN { $$ = new til::return_node(LINE, nullptr); }
-          | tIF expression instruction { $$ = new til::if_node(LINE, $2, $3); } 
-          | tIF expression instruction instruction { $$ = new til::if_else_node(LINE, $2, $3, $4); }
-          | tLOOP expression instruction { $$ = new til::while_node(LINE, $2, $3); }
+          | '(' tPRINT expressions ')' { $$ = new til::print_node(LINE, $3); }
+          | '(' tPRINTLN expressions ')' { $$ = new til::print_node(LINE, $3); }
+          | '(' tSTOP tINTEGER ')' { $$ = new til::stop_node(LINE, $3); }
+          | '(' tSTOP ')' { $$ = new til::stop_node(LINE, 1); }
+          | '(' tNEXT tINTEGER ')' { $$ = new til::next_node(LINE, $3); }
+          | '(' tNEXT ')' { $$ = new til::next_node(LINE, 1); }
+          | '(' tRETURN expression ')' { $$ = new til::return_node(LINE, $3); }
+          | '(' tRETURN ')' { $$ = new til::return_node(LINE, nullptr); }
+          | '(' tIF expression instruction ')' { $$ = new til::if_node(LINE, $3, $4); } 
+          | '(' tIF expression instruction instruction ')' { $$ = new til::if_else_node(LINE, $3, $4, $5); }
+          | '(' tLOOP expression instruction ')' { $$ = new til::while_node(LINE, $3, $4); }
           | block { $$ = $1; }
           ;
 
@@ -166,7 +166,7 @@ decls_and_instrs: priv_declarations instructions { $$ = new til::block_node(LINE
                 ; /*this way i dont have to duplicate code for program and block*/
 
 
-block: tBLOCK decls_and_instrs { $$ = $2; }
+block: '(' tBLOCK decls_and_instrs ')' { $$ = $3; }
      ;
 
 
@@ -183,22 +183,22 @@ expression : tINTEGER                 { $$ = new cdk::integer_node(LINE, $1); }
      | '~' expression                 { $$ = new cdk::not_node(LINE, $2); }
      | '(' '+'  expression  expression ')'           { $$ = new cdk::add_node(LINE, $3, $4); }
      | '(' '-'  expression  expression ')'         { $$ = new cdk::sub_node(LINE, $3, $4); }
-     | '*' expression  expression            { $$ = new cdk::mul_node(LINE, $2, $3); }
-     | '/' expression  expression            { $$ = new cdk::div_node(LINE, $2, $3); }
-     | '%' expression  expression            { $$ = new cdk::mod_node(LINE, $2, $3); }
-     | '<' expression  expression            { $$ = new cdk::lt_node(LINE, $2, $3); }
-     | '>' expression  expression            { $$ = new cdk::gt_node(LINE, $2, $3); }
-     | tGE expression  expression            { $$ = new cdk::ge_node(LINE, $2, $3); }
-     | tLE expression  expression            { $$ = new cdk::le_node(LINE, $2, $3); }
-     | tNE expression  expression            { $$ = new cdk::ne_node(LINE, $2, $3); }
-     | tEQ expression  expression            { $$ = new cdk::eq_node(LINE, $2, $3); }
-     | tAND expression  expression           { $$ = new cdk::and_node(LINE, $2, $3); }
-     | tOR expression  expression            { $$ = new cdk::or_node(LINE, $2, $3); }
+     | '(' '*' expression  expression ')'           { $$ = new cdk::mul_node(LINE, $3, $4); }
+     | '(' '/' expression  expression ')'           { $$ = new cdk::div_node(LINE, $3, $4); }
+     | '(' '%' expression  expression ')'           { $$ = new cdk::mod_node(LINE, $3, $4); }
+     | '(' '<' expression  expression ')'           { $$ = new cdk::lt_node(LINE, $3, $4); }
+     | '(' '>' expression  expression ')'           { $$ = new cdk::gt_node(LINE, $3, $4); }
+     | '(' tGE expression  expression ')'           { $$ = new cdk::ge_node(LINE, $3, $4); }
+     | '(' tLE expression  expression ')'           { $$ = new cdk::le_node(LINE, $3, $4); }
+     | '(' tNE expression  expression ')'           { $$ = new cdk::ne_node(LINE, $3, $4); }
+     | '(' tEQ expression  expression ')'           { $$ = new cdk::eq_node(LINE, $3, $4); }
+     | '(' tAND expression  expression ')'           { $$ = new cdk::and_node(LINE, $3, $4); }
+     | '(' tOR expression  expression ')'           { $$ = new cdk::or_node(LINE, $3, $4); }
      | tREAD                   { $$ = new til::read_node(LINE); }
-     | tOBJECTS expression             { $$ = new til::objects_alloc_node(LINE, $2); }
-     | tSIZEOF expression     { $$ = new til::sizeof_node(LINE, $2); }
+     | '(' tOBJECTS expression ')'            { $$ = new til::objects_alloc_node(LINE, $3); }
+     | '(' tSIZEOF expression ')'    { $$ = new til::sizeof_node(LINE, $3); }
      | lval                     { $$ = new cdk::rvalue_node(LINE, $1); }
-     | tSET expression lval           { $$ = new cdk::assignment_node(LINE, $3, $2); }
+     | '(' tSET expression lval ')'          { $$ = new cdk::assignment_node(LINE, $4, $3); }
      | '?' lval                 { $$ = new til::address_of_node(LINE, $2); }
      | '(' expression expressions ')'      { $$ = new til::function_call_node(LINE, $2, $3); }
      | '(' expression ')'            { $$ = new til::function_call_node(LINE, $2, new cdk::sequence_node(LINE)); }
@@ -208,15 +208,15 @@ expression : tINTEGER                 { $$ = new cdk::integer_node(LINE, $1); }
      ;
 
 lval: tIDENTIFIER { $$ = new cdk::variable_node(LINE, $1); }
-     | tINDEX expression expression { $$ = new til::index_node(LINE, $2, $3); }
+     | '(' tINDEX expression expression ')' { $$ = new til::index_node(LINE, $3, $4); }
     ;
 
-func_definition : tFUNCTION '(' func_return_type ')' block  { $$ = new til::function_definition_node(LINE, $3, new cdk::sequence_node(LINE), $5); }
-                | tFUNCTION '(' func_return_type args')' block   { $$ = new til::function_definition_node(LINE, $3, $4, $6); }
+func_definition : '(' tFUNCTION '(' func_return_type ')' block ')' { $$ = new til::function_definition_node(LINE, $4, new cdk::sequence_node(LINE), $6); }
+                | '(' tFUNCTION '(' func_return_type args')' block ')'  { $$ = new til::function_definition_node(LINE, $4, $5, $7); }
                 ;
 
-args : args ',' arg    { $$ = new cdk::sequence_node(LINE, $3, $1); }
-          | arg        { $$ = new cdk::sequence_node(LINE, $1); }
+args : args '(' arg ')'    { $$ = new cdk::sequence_node(LINE, $3, $1); }
+          | '(' arg ')'       { $$ = new cdk::sequence_node(LINE, $2); }
           ;
 
 arg : type tIDENTIFIER    { $$ = new til::variable_declaration_node(LINE, tPRIVATE, $1, *$2, nullptr); delete $2; }
