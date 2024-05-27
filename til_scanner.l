@@ -122,7 +122,7 @@
 
 "0x"                   yy_push_state(X_HEXADECIMAL);
 
-<X_HEXADECIMAL>[[:xdigit:]]+      CHECK_INT(16); yy_pop_state();
+<X_HEXADECIMAL>[[:xdigit:]]+       yy_pop_state(); CHECK_INT(16);
 <X_HEXADECIMAL>.|\n               std::cerr << "WARNING: line " << lineno() << ": bad hexadecimal data!" << std::endl; exit(1);
 
 
