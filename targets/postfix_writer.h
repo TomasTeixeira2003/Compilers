@@ -1,5 +1,5 @@
-#ifndef __SIMPLE_TARGETS_POSTFIX_WRITER_H__
-#define __SIMPLE_TARGETS_POSTFIX_WRITER_H__
+#ifndef __TIL_TARGETS_POSTFIX_WRITER_H__
+#define __TIL_TARGETS_POSTFIX_WRITER_H__
 
 #include "targets/basic_ast_visitor.h"
 
@@ -18,7 +18,7 @@ namespace til {
     cdk::basic_postfix_emitter &_pf;
     int _lbl;
 
-    std::optional<std::string> _externalFunctionName; //TODO name of external function to be called, if any 
+    std::optional<std::string> _externalFunctionName; 
 
     std::set<std::string> _functions_to_declare;
 

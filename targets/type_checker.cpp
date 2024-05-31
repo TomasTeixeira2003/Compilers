@@ -115,7 +115,7 @@ void til::type_checker::processBinaryArithmeticExpression(cdk::binary_operation_
     } else if (node->right()->is_typed(cdk::TYPE_UNSPEC)) {
       node->right()->type(cdk::primitive_type::create(4, cdk::TYPE_INT));
       node->type(node->left()->type());
-    } else if (acceptBothPointers) { //TODO && deepTypeComparison(node->left()->type(), node->right()->type(), false
+    } else if (acceptBothPointers) { 
       node->type(cdk::primitive_type::create(4, cdk::TYPE_INT));
     } else {
       throw std::string("wrong type in right argument of arithmetic binary expression");
@@ -262,11 +262,6 @@ void til::type_checker::do_assignment_node(cdk::assignment_node *const node, int
       node->rvalue()->type(node->lvalue()->type());
     }
   }
-
-  // if (!deepTypeComparison(node->lvalue()->type(), node->rvalue()->type(), true)) { //TODO: check if this is correct
-  //   throw std::string("wrong type in right argument of assignment expression");
-  // }
-
   node->type(node->lvalue()->type());
 }
 
@@ -349,14 +344,6 @@ void til::type_checker::do_if_else_node(til::if_else_node *const node, int lvl) 
 void til::type_checker::do_address_of_node(til::address_of_node *const node, int lvl) {
   ASSERT_UNSPEC;
   node->lvalue()->accept(this, lvl + 2);
-  // if (node->lvalue()->is_typed(cdk::TYPE_POINTER)) {
-  //   auto ref = cdk::reference_type::cast(node->lvalue()->type()); //TODO: check if this is correct
-  //   if (ref->referenced()->name() == cdk::TYPE_VOID) {
-  //     // [[void]] is the same as [void]
-  //     node->type(node->lvalue()->type());
-  //     return;
-  //   }
-  // }
   node->type(cdk::reference_type::create(4, node->lvalue()->type()));
 }
 
@@ -395,7 +382,7 @@ void til::type_checker::do_index_node(til::index_node *const node, int lvl) {
   }
 
   node->type(basetype->referenced());
-}   //TODO check if can be changed
+}
 
 void til::type_checker::do_next_node(til::next_node *const node, int lvl) {
   // EMPTY

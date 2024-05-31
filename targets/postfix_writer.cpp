@@ -278,7 +278,7 @@ void til::postfix_writer::do_eq_node(cdk::eq_node * const node, int lvl) {
 void til::postfix_writer::do_variable_node(cdk::variable_node * const node, int lvl) {
   ASSERT_SAFE_EXPRESSIONS;
 
-  auto symbol = _symtab.find(node->name()); // type checker already ensured symbol exists
+  auto symbol = _symtab.find(node->name());
 
   if (symbol->qualifier() == tEXTERNAL) {				//TODO check if this is correct
     _externalFunctionName = symbol->name();
@@ -294,13 +294,13 @@ void til::postfix_writer::do_rvalue_node(cdk::rvalue_node * const node, int lvl)
   node->lvalue()->accept(this, lvl);
 
   if (_externalFunctionName) {  //TODO check if this is correct
-    return; // name passed through this field; nothing in stack to be loaded
+    return; 
   }
 
   if (node->is_typed(cdk::TYPE_DOUBLE)) {
     _pf.LDDOUBLE();
   } else {
-    _pf.LDINT(); // non-ints are int-sized too
+    _pf.LDINT(); // all same size
   }
 }
 
@@ -542,10 +542,8 @@ void til::postfix_writer::do_objects_alloc_node(til::objects_alloc_node * const 
 void til::postfix_writer::do_return_node(til::return_node * const node, int lvl) {
 	ASSERT_SAFE_EXPRESSIONS;
 
-    node->retval()->accept(this, lvl + 2);
-    //_pf.STFVAL32();
-
-  _pf.JMP(_RetLabel); //TODO add morer returns 
+  node->retval()->accept(this, lvl + 2);
+  _pf.JMP(_RetLabel); 
 }
 
 void til::postfix_writer::do_sizeof_node(til::sizeof_node * const node, int lvl) {
@@ -558,42 +556,14 @@ void til::postfix_writer::do_sizeof_node(til::sizeof_node * const node, int lvl)
 
 void til::postfix_writer::do_variable_declaration_node(til::variable_declaration_node * const node, int lvl) {
   ASSERT_SAFE_EXPRESSIONS;
-
   auto symbol = new_symbol();
   reset_new_symbol();
 
   int offset = 0;
   int typesize = node->type()->size(); // in bytes
-  // if (_inFunctionArgs) {
-  //   offset = _offset;
-  //   _offset += typesize;
-  // } else if (inFunction()) {
-  //   _offset -= typesize;
-  //   offset = _offset;
-  // } else {
-  //   // global variable
-  //   offset = 0;
-  // }
+ 
   symbol->offset(offset);
 
-  // // function local variables have to be handled separately
-  // if (inFunction()) {
-  //   // nothing to do for function args or local variables without initializer
-  //   if (_inFunctionArgs || node->initializer() == nullptr) {
-  //     return;
-  //   }
-
-  //   acceptCovariantNode(node->type(), node->initializer(), lvl);
-  //   if (node->is_typed(cdk::TYPE_DOUBLE)) {
-  //     _pf.LOCAL(symbol->offset());
-  //     _pf.STDOUBLE();
-  //   } else {
-  //     _pf.LOCAL(symbol->offset());
-  //     _pf.STINT();
-  //   }
-
-  //   return;
-  // }
 
   if (symbol->qualifier() == tFORWARD || symbol->qualifier() == tEXTERNAL) {
     _functions_to_declare.insert(symbol->name());
@@ -614,11 +584,6 @@ void til::postfix_writer::do_variable_declaration_node(til::variable_declaration
     _pf.SALLOC(typesize);
     return;
   }
-
-  // if (!isInstanceOf<cdk::integer_node, cdk::double_node, cdk::string_node,
-  //       til::nullptr_node, til::function_node>(node->initializer())) {
-  //   THROW_ERROR("non-literal initializer for global variable '" + symbol->name() + "'");
-  // }
 
   _pf.DATA();
   _pf.ALIGN();

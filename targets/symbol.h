@@ -34,14 +34,6 @@ namespace til {
       return _name;
     }
 
-    // long value() const {
-    //   return _value;
-    // }
-    
-    // long value(long v) {
-    //   return _value = v;
-    // }
-
     int offset() const {
       return _offset;
     }

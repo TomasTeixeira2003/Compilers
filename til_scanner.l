@@ -15,6 +15,7 @@
 #define CHECK_INT(base) { \
   try { \
     yylval.i = std::stoi(yytext, nullptr, base); \
+    if((base == 16) && (yylval.i == 0)) yyerror("0x0 not allowed"); \
     return tINTEGER; \
   } catch (const std::out_of_range&) { \
     yyerror("integer overflow"); \
