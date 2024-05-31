@@ -8,15 +8,14 @@
 namespace til {
 
   class symbol {
-    std::shared_ptr<cdk::basic_type> _type;
     std::string _name;
-    long _value; // hack!
+    std::shared_ptr<cdk::basic_type> _type;
     int _offset = 0; // 0 (zero) means global variable/function
     int _qualifier; // qualifiers: public, forward, "private" (i.e., none)
 
   public:
-    symbol(std::shared_ptr<cdk::basic_type> type, const std::string &name, long value, int qualifier) :
-        _type(type), _name(name), _value(value), _qualifier(qualifier){
+    symbol(const std::string &name, std::shared_ptr<cdk::basic_type> type, int qualifier) :
+        _name(name), _type(type), _qualifier(qualifier) {
     }
 
     virtual ~symbol() {
@@ -35,13 +34,13 @@ namespace til {
       return _name;
     }
 
-    long value() const {
-      return _value;
-    }
+    // long value() const {
+    //   return _value;
+    // }
     
-    long value(long v) {
-      return _value = v;
-    }
+    // long value(long v) {
+    //   return _value = v;
+    // }
 
     int offset() const {
       return _offset;
@@ -63,6 +62,10 @@ namespace til {
       return _qualifier;
     }
   };
+
+  inline auto make_symbol(const std::string &name, std::shared_ptr<cdk::basic_type> type, int qualifier = 0) {
+    return std::make_shared<symbol>(name, type, qualifier);
+  }
 
 } // til
 

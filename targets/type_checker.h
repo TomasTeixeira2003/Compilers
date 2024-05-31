@@ -24,8 +24,9 @@ namespace til {
     }
 
   protected:
-    void processUnaryExpression(cdk::unary_operation_node *const node, int lvl);
-    void processBinaryExpression(cdk::binary_operation_node *const node, int lvl);
+    void processUnaryExpression(cdk::unary_operation_node *const node, int lvl, bool acceptDoubles);
+    void processBinaryArithmeticExpression(cdk::binary_operation_node *const node, int lvl, bool acceptDoubles, bool acceptOnePointer, bool acceptBothPointers);
+    void processBinaryPredicateExpression(cdk::binary_operation_node *const node, int lvl, bool acceptDoubles, bool acceptPointers);
     template<typename T>
     void process_literal(cdk::literal_node<T> *const node, int lvl) {
     }
