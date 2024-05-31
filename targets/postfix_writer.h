@@ -3,6 +3,8 @@
 
 #include "targets/basic_ast_visitor.h"
 
+#include <set>
+#include <optional>
 #include <sstream>
 #include <cdk/emitters/basic_postfix_emitter.h>
 
@@ -16,6 +18,12 @@ namespace til {
     cdk::basic_postfix_emitter &_pf;
     int _lbl;
 
+    std::optional<std::string> _externalFunctionName; //TODO name of external function to be called, if any 
+
+    std::set<std::string> _functions_to_declare;
+
+    std::vector<std::pair<std::string, std::string>> *_currentLoop; // condition, end
+
   public:
     postfix_writer(std::shared_ptr<cdk::compiler> compiler, cdk::symbol_table<til::symbol> &symtab,
                    cdk::basic_postfix_emitter &pf) :
@@ -26,6 +34,9 @@ namespace til {
     ~postfix_writer() {
       os().flush();
     }
+
+  protected:
+    void preComparisons(cdk::binary_operation_node *const node, int lvl);
 
   private:
     /** Method used to generate sequential labels. */
