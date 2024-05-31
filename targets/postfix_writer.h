@@ -24,6 +24,9 @@ namespace til {
 
     std::vector<std::pair<std::string, std::string>> *_currentLoop; // condition, end
 
+    std::string _RetLabel; // where to jump when a return occurs
+
+
   public:
     postfix_writer(std::shared_ptr<cdk::compiler> compiler, cdk::symbol_table<til::symbol> &symtab,
                    cdk::basic_postfix_emitter &pf) :
