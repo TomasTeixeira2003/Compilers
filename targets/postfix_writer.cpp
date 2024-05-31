@@ -550,19 +550,8 @@ void til::postfix_writer::do_objects_alloc_node(til::objects_alloc_node * const 
 void til::postfix_writer::do_return_node(til::return_node * const node, int lvl) {
 	ASSERT_SAFE_EXPRESSIONS;
 
-  // symbol is validated in type checker, we are sure it exists
-  auto symbol = _symtab.find("@", 1);
-  auto rettype = cdk::functional_type::cast(symbol->type())->output(0);
-  auto rettype_name = rettype->name();
-
-  if (rettype_name != cdk::TYPE_VOID) {
-	//TODO check if this is correct
-    if (rettype_name == cdk::TYPE_DOUBLE) {
-      _pf.STFVAL64();
-    } else {
-      _pf.STFVAL32();
-    }
-  }
+    node->retval()->accept(this, lvl + 2);
+    //_pf.STFVAL32();
 
   _pf.JMP("_main"); //TODO add morer returns 
 }
