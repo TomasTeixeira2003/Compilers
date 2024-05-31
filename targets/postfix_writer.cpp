@@ -600,6 +600,8 @@ void til::postfix_writer::do_variable_declaration_node(til::variable_declaration
     auto int_node = dynamic_cast<cdk::integer_node*>(node->initializer());
     _pf.SDOUBLE(int_node->value());
   } else {
+		auto int_node = dynamic_cast<cdk::integer_node*>(node->initializer());
+		_pf.SINT(int_node->value());
     node->initializer()->accept(this, lvl);
   }
 }
